@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import shutil
 import sys
 import zipfile
@@ -24,9 +25,9 @@ def sync_from_github(
     branch: str = GITHUB_BRANCH,
 ) -> Optional[str]:
     """
-    Verifica a branch `main` no GitHub. Se houver commit mais novo, baixa o zip
-    e atualiza `src/` e `ui/` em %LOCALAPPDATA%\\PortalAsfaltoSaneago\\app.
-    Retorna mensagem de status para o log.
+    Verifica a branch `main` no GitHub (via git-upload-pack, sem rate-limit da API).
+    Se houver commit mais novo, baixa o zip e atualiza `src/` e `ui/` em
+    %LOCALAPPDATA%\\PortalAsfaltoSaneago\\app.
     """
     app_dir = _app_cache_dir()
     ver_file = os.path.join(app_dir, "version.txt")
@@ -38,23 +39,23 @@ def sync_from_github(
         except Exception:
             local_sha = ""
 
-    # Ativa o cache local no sys.path se já existir
     def _activate_cache() -> None:
         if os.path.isdir(os.path.join(app_dir, "src")) and app_dir not in sys.path:
             sys.path.insert(0, app_dir)
 
     try:
-        api_url = f"https://api.github.com/repos/{repo}/commits/{branch}"
+        refs_url = f"https://github.com/{repo}.git/info/refs?service=git-upload-pack"
         r = requests.get(
-            api_url,
-            headers={"Accept": "application/vnd.github.v3+json", "User-Agent": "PortalAsfaltoSaneago/1.0"},
-            timeout=5,
+            refs_url,
+            headers={"User-Agent": "git/2.40.0"},
+            timeout=6,
         )
         if not r.ok:
             _activate_cache()
             return f"Auto-update: offline/sem resposta do GitHub (HTTP {r.status_code}); usando versão local."
 
-        remote_sha = str(r.json().get("sha") or "").strip()
+        m = re.search(rf"([0-9a-f]{{40}})\s+refs/heads/{re.escape(branch)}", r.text)
+        remote_sha = m.group(1) if m else ""
         if not remote_sha:
             _activate_cache()
             return "Auto-update: SHA remoto indisponível; usando versão local."
