@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SANEAGO — Controle de Asfalto &amp; Baixa de RAs</title>
+  <style>
+    :root {
+      --san-blue-dark: #003d73;
+      --san-blue: #00579d;
+      --san-blue-light: #0072ce;
+      --san-cyan: #00a8e8;
+      --san-bg: #eef3f8;
+      --san-surface: #ffffff;
+      --san-border: #d5e0eb;
+      --san-text: #1e2d3d;
+      --san-muted: #5c7080;
+      --san-ok: #137333;
+      --san-ok-bg: #e6f4ea;
+      --san-warn: #b06000;
+      --san-warn-bg: #fef7e0;
+      --san-err: #c5221f;
+      --san-err-bg: #fce8e6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--san-bg);
+      color: var(--san-text);
+      min-height: 100vh;
+    }
+
+    /* Cabeçalho estilo Portal Saneago */
+    .topbar {
+      background: linear-gradient(90deg, var(--san-blue-dark) 0%, var(--san-blue) 60%, var(--san-blue-light) 100%);
+      color: #fff;
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--san-cyan);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: #fff;
+      color: var(--san-blue-dark);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 5px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.8px;
+    }
+    .brand-title { font-size: 16px; font-weight: 600; }
+    .brand-sub { font-size: 12px; opacity: 0.85; }
+    .user-area { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+    .btn-logout {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,0.26); }
+
+    /* Tela de Login */
+    .login-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 58px);
+      padding: 24px;
+    }
+    .login-card {
+      background: var(--san-surface);
+      border: 1px solid var(--san-border);
+      border-top: 4px solid var(--san-blue);
+      border-radius: 6px;
+      width: 100%;
+      max-width: 400px;
+      padding: 28px;
+      box-shadow: 0 6px 20px rgba(0, 61, 115, 0.08);
+    }
+    .login-card h2 { font-size: 18px; color: var(--san-blue-dark); margin-bottom: 6px; }
+    .login-card p { font-size: 13px; color: var(--san-muted); margin-bottom: 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--san-blue-dark); margin-bottom: 5px; }
+    .field input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--san-border);
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .field input:focus { outline: none; border-color: var(--san-blue-light); box-shadow: 0 0 0 2px rgba(0,114,206,0.15); }
+    .btn-primary {
+      background: var(--san-blue);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary:hover { background: var(--san-blue-dark); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-success {
+      background: #137333;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-success:hover { background: #0d5524; }
+    .btn-success:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-outline {
+      background: #fff;
+      color: var(--san-blue);
+      border: 1px solid var(--san-blue);
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-outline:hover { background: #f0f6fc; }
+    .alert-err {
+      background: var(--san-err-bg);
+      color: var(--san-err);
+      border: 1px solid #f5c2c0;
+      padding: 9px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    /* Dashboard */
+    .container { max-width: 1280px; margin: 20px auto; padding: 0 20px; }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 2px solid var(--san-border);
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--san-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+    }
+    .tab-btn.active {
+      color: var(--san-blue-dark);
+      border-bottom-color: var(--san-blue);
+      background: rgba(255,255,255,0.6);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--san-surface);
+      border: 1px solid var(--san-border);
+      border-left: 4px solid var(--san-blue);
+      border-radius: 5px;
+      padding: 12px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--san-muted); }
+    .stat-val { font-size: 22px; font-weight: 700; color: var(--san-blue-dark); margin-top: 2px; }
+
+    .panel {
+      background: var(--san-surface);
+      border: 1px solid var(--san-border);
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .toolbar-left, .toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .search-box {
+      padding: 8px 12px;
+      border: 1px solid var(--san-border);
+      border-radius: 4px;
+      font-size: 13px;
+      min-width: 260px;
+    }
+    .chk-dry { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--san-muted); cursor: pointer; }
+
+    .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; border: 1px solid var(--san-border); border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #e9f1f8;
+      color: var(--san-blue-dark);
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 2px solid var(--san-border);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid #edf2f7; vertical-align: middle; }
+    tbody tr:hover { background: #f6faff; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-pend { background: var(--san-warn-bg); color: var(--san-warn); }
+    .badge-ok { background: var(--san-ok-bg); color: var(--san-ok); }
+    .badge-err { background: var(--san-err-bg); color: var(--san-err); }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #e1eaf2;
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--san-blue), var(--san-cyan));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .log-box {
+      background: #0f1c2b;
+      color: #d7e6f5;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      padding: 12px;
+      border-radius: 4px;
+      height: 180px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">SANEAGO</span>
+      <div>
+        <div class="brand-title">Controle de Recomposição Asfáltica</div>
+        <div class="brand-sub">Consulta Qlik/ECO701 e Baixa Automática LRS105</div>
+      </div>
+    </div>
+    <div class="user-area hidden" id="userArea">
+      <span>Matrícula: <strong id="lblMatricula"></strong></span>
+      <button class="btn-logout" onclick="logout()">Sair</button>
+    </div>
+  </header>
+
+  <!-- TELA DE LOGIN -->
+  <section class="login-wrap" id="loginView">
+    <div class="login-card">
+      <h2>Acesso ao Sistema</h2>
+      <p>Entre com sua matrícula e senha do Portal Saneago / Qlik Sense.</p>
+      <div class="alert-err hidden" id="loginErr"></div>
+      <form onsubmit="fazerLogin(event)">
+        <div class="field">
+          <label for="inpMatricula">Matrícula</label>
+          <input id="inpMatricula" type="text" placeholder="Ex: 123456" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="inpSenha">Senha</label>
+          <input id="inpSenha" type="password" placeholder="Sua senha do portal" autocomplete="current-password" required />
+        </div>
+        <button class="btn-primary" style="width: 100%;" id="btnLogin" type="submit">Entrar no Sistema</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- PAINEL PRINCIPAL -->
+  <main class="container hidden" id="appView">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtnBaixa" onclick="switchTab('baixa')">Baixa de RAs (LRS105)</button>
+      <button class="tab-btn" id="tabBtn6060" onclick="switchTab('6060')">Atualizar Pendentes (6060 / Qlik + ECO701)</button>
+    </div>
+
+    <!-- ABA 1: BAIXA LRS105 -->
+    <section id="tabBaixa">
+      <div class="stats">
+        <div class="stat-card"><div class="stat-label">Pendentes na Planilha</div><div class="stat-val" id="stTotal">0</div></div>
+        <div class="stat-card"><div class="stat-label">Selecionadas</div><div class="stat-val" id="stSel">0</div></div>
+        <div class="stat-card"><div class="stat-label">Baixadas nesta Sessão</div><div class="stat-val" id="stOk">0</div></div>
+        <div class="stat-card"><div class="stat-label">Erros</div><div class="stat-val" id="stErr">0</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input class="search-box" id="txtFiltro" type="text" placeholder="Filtrar por RA, bairro, logradouro ou BM..." oninput="renderTabela()" />
+            <button class="btn-outline" onclick="carregarPendentes()">Atualizar Lista</button>
+            <label class="chk-dry">
+              <input type="checkbox" id="chkDryRun" />
+              Modo Simulação (não grava no LRS105/Planilha)
+            </label>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn-primary" id="btnBaixarSel" onclick="baixarSelecionadas()">Baixar Selecionadas</button>
+            <button class="btn-success" id="btnBaixarTodas" onclick="baixarTodas()">⚡ Dar Baixa em Todas as RAs (1 Clique)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="chkAll" onchange="toggleAll(this.checked)" /></th>
+                <th>Linha</th>
+                <th>RA</th>
+                <th>Data Exec.</th>
+                <th>BM</th>
+                <th>Bairro / Logradouro</th>
+                <th>Observação (L x M)</th>
+                <th>Status</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRAs">
+              <tr><td colspan="9" style="text-align:center; padding: 24px; color: #5c7080;">Carregando RAs pendentes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: ATUALIZAR PENDENTES 6060 -->
+    <section id="tab6060" class="hidden">
+      <div class="panel">
+        <h3 style="color: var(--san-blue-dark); margin-bottom: 8px;">Sincronização de RAs Pendentes (6060 / 6067 — Anápolis)</h3>
+        <p style="font-size: 13px; color: var(--san-muted); margin-bottom: 16px; line-height: 1.5;">
+          Este processo consulta o <strong>Qlik Sense</strong> (serviços 6060 e 6067 de Anápolis/2026), compara com as RAs já
+          cadastradas na planilha, acrescenta as faltantes na aba <strong>PENDENTES-6060</strong>, consulta endereço/conta no
+          <strong>ECO701</strong> e atualiza as dimensões X/Y.
+        </p>
+        <button class="btn-primary" id="btnSync6060" onclick="executar6060()">🔄 Executar Sincronização Completa (Qlik + ECO701)</button>
+      </div>
+    </section>
+
+    <!-- PROGRESSO E LOG -->
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+        <strong id="lblJobMsg">Aguardando comando.</strong>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="lblJobPct" style="color: var(--san-muted);">0%</span>
+          <button class="btn-outline" style="padding:4px 10px; font-size:12px;" onclick="baixarLog()">Salvar Log (.txt)</button>
+          <button class="btn-outline" style="padding:4px 10px; font-size:12px;" onclick="limparLog()">Limpar</button>
+        </div>
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </main>
+
+  <script>
+    let allItems = [];
+    let selectedRas = new Set();
+    let pollTimer = null;
+
+    async function api(url, opts = {}) {
+      const r = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      return data;
+    }
+
+    async function init() {
+      const s = await api('/api/session');
+      if (s.authenticated) {
+        mostrarApp(s.matricula);
+      }
+    }
+
+    async function fazerLogin(ev) {
+      ev.preventDefault();
+      const btn = document.getElementById('btnLogin');
+      const err = document.getElementById('loginErr');
+      err.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Autenticando no Portal Saneago...';
+      try {
+        const matricula = document.getElementById('inpMatricula').value.trim();
+        const senha = document.getElementById('inpSenha').value;
+        const res = await api('/api/login', { method: 'POST', body: JSON.stringify({ matricula, senha }) });
+        mostrarApp(res.matricula);
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Sistema';
+      }
+    }
+
+    async function logout() {
+      await api('/api/logout', { method: 'POST' });
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('userArea').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('inpSenha').value = '';
+    }
+
+    function mostrarApp(matricula) {
+      document.getElementById('lblMatricula').textContent = matricula;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('userArea').classList.remove('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      carregarPendentes();
+      iniciarPolling();
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabBaixa').classList.toggle('hidden', tab !== 'baixa');
+      document.getElementById('tab6060').classList.toggle('hidden', tab !== '6060');
+      document.getElementById('tabBtnBaixa').classList.toggle('active', tab === 'baixa');
+      document.getElementById('tabBtn6060').classList.toggle('active', tab === '6060');
+    }
+
+    async function carregarPendentes() {
+      const tbody = document.getElementById('tbodyRAs');
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;">Consultando planilha Google Sheets...</td></tr>';
+      try {
+        const res = await api('/api/pendentes');
+        allItems = res.items || [];
+        selectedRas = new Set(allItems.map(i => i.ra));
+        renderTabela();
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:24px;color:#c5221f;">Erro ao carregar: ${e.message}</td></tr>`;
+      }
+    }
+
+    function getFiltrados() {
+      const q = document.getElementById('txtFiltro').value.trim().toLowerCase();
+      if (!q) return allItems;
+      return allItems.filter(i =>
+        i.ra.includes(q) ||
+        (i.bairro || '').toLowerCase().includes(q) ||
+        (i.logradouro || '').toLowerCase().includes(q) ||
+        (i.bm || '').toLowerCase().includes(q)
+      );
+    }
+
+    function renderTabela() {
+      const rows = getFiltrados();
+      const tbody = document.getElementById('tbodyRAs');
+      let ok = 0, err = 0;
+      allItems.forEach(i => {
+        if (i.execResult?.sucesso) ok++;
+        else if (i.execResult && !i.execResult.sucesso) err++;
+      });
+      document.getElementById('stTotal').textContent = allItems.length;
+      document.getElementById('stSel').textContent = selectedRas.size;
+      document.getElementById('stOk').textContent = ok;
+      document.getElementById('stErr').textContent = err;
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#5c7080;">Nenhuma RA pendente encontrada.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(i => {
+        const checked = selectedRas.has(i.ra) ? 'checked' : '';
+        let badge = '<span class="badge badge-pend">Pendente</span>';
+        if (i.execResult?.sucesso) badge = `<span class="badge badge-ok" title="${i.execResult.mensagem}">Baixada</span>`;
+        else if (i.execResult && !i.execResult.sucesso) badge = `<span class="badge badge-err" title="${i.execResult.mensagem}">Erro</span>`;
+        const end = [i.bairro, i.logradouro].filter(Boolean).join(' — ') || '-';
+        return `
+          <tr>
+            <td><input type="checkbox" ${checked} onchange="toggleOne('${i.ra}', this.checked)" /></td>
+            <td>${i.linha}</td>
+            <td><strong>${i.ra}</strong></td>
+            <td>${i.dataExec}</td>
+            <td>${i.bm || '-'}</td>
+            <td>${end}</td>
+            <td>${i.observacao}</td>
+            <td>${badge}</td>
+            <td><button class="btn-outline" style="padding:4px 9px;font-size:12px;" onclick="baixarUma('${i.ra}')">Baixar</button></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function toggleOne(ra, chk) {
+      if (chk) selectedRas.add(ra); else selectedRas.delete(ra);
+      document.getElementById('stSel').textContent = selectedRas.size;
+    }
+
+    function toggleAll(chk) {
+      getFiltrados().forEach(i => chk ? selectedRas.add(i.ra) : selectedRas.delete(i.ra));
+      renderTabela();
+    }
+
+    async function dispararBaixa(items) {
+      if (!items.length) return alert('Nenhuma RA selecionada.');
+      const dryRun = document.getElementById('chkDryRun').checked;
+      await api('/api/baixar', { method: 'POST', body: JSON.stringify({ items, dryRun }) });
+      iniciarPolling();
+    }
+
+    function baixarUma(ra) {
+      const item = allItems.find(i => i.ra === ra);
+      if (item) dispararBaixa([item]).catch(e => alert(e.message));
+    }
+
+    function baixarSelecionadas() {
+      const items = allItems.filter(i => selectedRas.has(i.ra));
+      dispararBaixa(items).catch(e => alert(e.message));
+    }
+
+    function baixarTodas() {
+      if (!allItems.length) return alert('Não há RAs pendentes.');
+      const dryRun = document.getElementById('chkDryRun').checked;
+      const msg = dryRun
+        ? `Simular baixa de todas as ${allItems.length} RAs pendentes?`
+        : `Confirmar baixa automática no LRS105 para todas as ${allItems.length} RAs pendentes?`;
+      if (!confirm(msg)) return;
+      dispararBaixa(allItems).catch(e => alert(e.message));
+    }
+
+    function baixarLog() {
+      const txt = document.getElementById('logBox').textContent || '';
+      if (!txt.trim()) return alert('O log está vazio.');
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const d = new Date();
+      const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+      a.download = `log_asfalto_${stamp}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    async function limparLog() {
+      await api('/api/logs/clear', { method: 'POST' }).catch(() => {});
+      document.getElementById('logBox').textContent = '';
+    }
+
+    async function executar6060() {
+      try {
+        await api('/api/atualizar-6060', { method: 'POST' });
+        iniciarPolling();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function iniciarPolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(atualizarStatus, 1000);
+      atualizarStatus();
+    }
+
+    async function atualizarStatus() {
+      try {
+        const st = await api('/api/job-status');
+        const pct = st.total > 0 ? Math.round((st.current / st.total) * 100) : 0;
+        document.getElementById('progressFill').style.width = `${pct}%`;
+        document.getElementById('lblJobPct').textContent = `${pct}%`;
+        document.getElementById('lblJobMsg').textContent = st.message || 'Aguardando comando.';
+        const logBox = document.getElementById('logBox');
+        logBox.textContent = (st.logs || []).join('\n');
+        logBox.scrollTop = logBox.scrollHeight;
+
+        const busy = st.running;
+        document.getElementById('btnBaixarSel').disabled = busy;
+        document.getElementById('btnBaixarTodas').disabled = busy;
+        document.getElementById('btnSync6060').disabled = busy;
+
+        if (st.results) {
+          allItems.forEach(i => { if (st.results[i.ra]) i.execResult = st.results[i.ra]; });
+          renderTabela();
+        }
+        if (!busy && pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          if (st.status === 'done' && st.type === 'baixa') carregarPendentes();
+        }
+      } catch (_) {}
+    }
+
+    init();
+  </script>
+</body>
+</html>

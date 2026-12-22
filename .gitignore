@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+credentials/
+*.json
+!package.json
+src/sheets_cred_embedded.py
+logs/
+data/
