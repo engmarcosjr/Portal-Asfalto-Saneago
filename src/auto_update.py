@@ -43,16 +43,27 @@ def sync_from_github(
         if os.path.isdir(os.path.join(app_dir, "src")) and app_dir not in sys.path:
             sys.path.insert(0, app_dir)
 
+    def _get(url: str, headers: dict[str, str], timeout: int) -> requests.Response:
+        proxy_candidates: list[dict[str, str] | None] = [
+            None,  # env / sistema
+            {"http": "http://127.0.0.1:3128", "https": "http://127.0.0.1:3128"},
+            {"http": "http://proxyinterior.saneago.com.br:8080", "https": "http://proxyinterior.saneago.com.br:8080"},
+        ]
+        last_exc: Exception | None = None
+        for px in proxy_candidates:
+            try:
+                r = requests.get(url, headers=headers, timeout=timeout, proxies=px)
+                if r.ok:
+                    return r
+            except Exception as exc:
+                last_exc = exc
+        if last_exc:
+            raise last_exc
+        raise RuntimeError("Falha ao acessar GitHub")
+
     try:
         refs_url = f"https://github.com/{repo}.git/info/refs?service=git-upload-pack"
-        r = requests.get(
-            refs_url,
-            headers={"User-Agent": "git/2.40.0"},
-            timeout=6,
-        )
-        if not r.ok:
-            _activate_cache()
-            return f"Auto-update: offline/sem resposta do GitHub (HTTP {r.status_code}); usando versão local."
+        r = _get(refs_url, headers={"User-Agent": "git/2.40.0"}, timeout=4)
 
         m = re.search(rf"([0-9a-f]{{40}})\s+refs/heads/{re.escape(branch)}", r.text)
         remote_sha = m.group(1) if m else ""
@@ -65,10 +76,7 @@ def sync_from_github(
             return f"Auto-update: código atualizado com GitHub main ({remote_sha[:7]})."
 
         zip_url = f"https://github.com/{repo}/archive/refs/heads/{branch}.zip"
-        zr = requests.get(zip_url, headers={"User-Agent": "PortalAsfaltoSaneago/1.0"}, timeout=20)
-        if not zr.ok:
-            _activate_cache()
-            return f"Auto-update: falha ao baixar atualização ({zr.status_code}); usando versão local."
+        zr = _get(zip_url, headers={"User-Agent": "PortalAsfaltoSaneago/1.0"}, timeout=20)
 
         os.makedirs(app_dir, exist_ok=True)
         tmp_dir = app_dir + "_tmp"
